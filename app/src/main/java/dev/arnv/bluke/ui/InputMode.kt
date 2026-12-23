@@ -18,7 +18,7 @@ enum class InputMode(
     KEYBOARD(0, "keyboard", "Keyboard"),
     TOUCHPAD(1, "touchpad", "Touchpad"),
     GAMEPAD(2, "gamepad", "Gamepad"),
-    MEDIA_PRESENTATION(4, "media_presentation", "Multimedia"),
+    MEDIA_PRESENTATION(4, "media_presentation", "Remote"),
     // Id 3 belonged to a removed mode and is migrated away, so it is not reused.
     PHONE_KEYBOARD(5, "phone_keyboard", "Phone Keyboard"),
     ;

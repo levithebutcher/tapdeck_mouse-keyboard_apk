@@ -25,5 +25,7 @@ fun fnLegendForKey(keyCode: Int): String? = when (consumerControlForFnKey(keyCod
     ConsumerControl.BRIGHTNESS_DOWN -> "Dim"
     ConsumerControl.BRIGHTNESS_UP -> "Bright"
     ConsumerControl.SLEEP -> "Sleep"
+    ConsumerControl.AC_HOME -> "Home"
+    ConsumerControl.AC_BACK -> "Back"
     null -> null
 }

@@ -15,6 +15,8 @@ enum class ConsumerControl(
     BRIGHTNESS_DOWN(0x0070, "F7", "Brightness down"),
     BRIGHTNESS_UP(0x006F, "F8", "Brightness up"),
     SLEEP(0x0032, "F12", "Sleep"),
+    AC_HOME(0x0223, "Home", "Home"),
+    AC_BACK(0x0224, "Back", "Back"),
 }
 
 fun buildConsumerControlReport(control: ConsumerControl?): ByteArray {

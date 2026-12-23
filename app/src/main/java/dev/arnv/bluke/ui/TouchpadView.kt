@@ -124,7 +124,7 @@ fun TouchpadView(
         modifier = Modifier
             .fillMaxSize()
             .background(caseBrush)
-            .navigationBarsPadding()
+            .systemBarsPadding()
             .testTag("touchpad_view_root")
     ) {
         Column(
