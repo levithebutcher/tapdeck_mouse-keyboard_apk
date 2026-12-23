@@ -115,6 +115,14 @@ class SettingsActivity : BlukeActivity() {
                                         startActivity(Intent(this@SettingsActivity, ControllerSettingsActivity::class.java))
                                     }
                                 ),
+                                SettingsItemData(
+                                    title = "Vibration",
+                                    subtitle = "Enable or disable vibration per panel",
+                                    icon = { Icon(Icons.Default.Vibration, null, tint = MaterialTheme.colorScheme.primary) },
+                                    onClick = {
+                                        startActivity(Intent(this@SettingsActivity, VibrationSettingsActivity::class.java))
+                                    }
+                                ),
                             )
                         )
                         SettingsCardGroup(
@@ -149,20 +157,7 @@ class SettingsActivity : BlukeActivity() {
                                         startActivity(Intent(this@SettingsActivity, AboutActivity::class.java))
                                     }
                                 )
-                            ).let { baseList ->
-                                if (isDevMode) {
-                                    baseList + SettingsItemData(
-                                        title = resourceContext.getString(R.string.ui_developer_options),
-                                        subtitle = resourceContext.getString(R.string.ui_testing_and_debugging_controls),
-                                        icon = { Icon(Icons.Default.Code, null, tint = MaterialTheme.colorScheme.primary) },
-                                        onClick = { 
-                                            startActivity(Intent(this@SettingsActivity, DeveloperOptionsActivity::class.java))
-                                        }
-                                    )
-                                } else {
-                                    baseList
-                                }
-                            }
+                            )
                         )
                         Spacer(Modifier.height(32.dp))
                     }

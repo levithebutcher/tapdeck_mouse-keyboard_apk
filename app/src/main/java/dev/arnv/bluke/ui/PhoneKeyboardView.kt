@@ -327,18 +327,6 @@ fun PhoneKeyboardView(
                     modifier = Modifier.size(14.dp).testTag("phone_keyboard_sound_toggle"),
                 )
             }
-            ToolbarPill(onClick = {
-                isVibrationEnabled = !isVibrationEnabled
-                sharedPrefs.edit { putBoolean(PHONE_KEYBOARD_VIBRATION_PREFERENCE, isVibrationEnabled) }
-                if (isVibrationEnabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            }) {
-                Icon(
-                    Icons.Default.Vibration,
-                    if (isVibrationEnabled) resourceContext.getString(R.string.ui_vibration_on) else resourceContext.getString(R.string.ui_vibration_off),
-                    tint = Color.White.copy(alpha = if (isVibrationEnabled) 1f else 0.5f),
-                    modifier = Modifier.size(14.dp).testTag("phone_keyboard_vibration_toggle"),
-                )
-            }
             ToolbarPill(onClick = { inputView.showKeyboard() }) {
                 Icon(Icons.Default.Keyboard, resourceContext.getString(R.string.ui_show_keyboard), tint = Color.White, modifier = Modifier.size(14.dp))
             }

@@ -67,6 +67,8 @@ fun TouchpadView(
     onModeChange: (Int) -> Unit,
     sharedPrefs: SharedPreferences,
     caseBrush: Brush,
+    isLandscape: Boolean = false,
+    onToggleLandscape: () -> Unit = {},
 ) {
     val resourceContext = androidx.compose.ui.platform.LocalContext.current
     val context = LocalContext.current
@@ -395,51 +397,41 @@ fun TouchpadView(
                         )
                     }
 
-                    // Vibration Toggle
+                    // Orientation Toggle (Portrait / Landscape)
                     Box(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color.White.copy(alpha = 0.15f))
-                            .clickable {
-                                val active = !isVibrationEnabled
-                                isVibrationEnabled = active
-                                sharedPrefs.edit { putBoolean("touchpad_vibration_enabled", active) }
-                                if (active) {
-                                    triggerVibration(50)
-                                }
-                            }
-                            .testTag("vibration_toggle"),
+                            .background(if (isLandscape) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.15f))
+                            .clickable { onToggleLandscape() }
+                            .testTag("touchpad_orientation_toggle"),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (isVibrationEnabled) {
-                            Icon(
-                                imageVector = Icons.Default.Vibration,
-                                contentDescription = resourceContext.getString(R.string.ui_haptics_vibration),
-                                tint = Color.White,
-                                modifier = Modifier.size(12.dp)
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_vibration_off),
-                                contentDescription = resourceContext.getString(R.string.ui_haptics_vibration),
-                                tint = Color.White,
-                                modifier = Modifier.size(12.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = if (isLandscape) Icons.Default.StayCurrentPortrait else Icons.Default.ScreenRotation,
+                            contentDescription = if (isLandscape) "Switch to Portrait" else "Switch to Landscape",
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp)
+                        )
                     }
                 }
             }
 
-            // 2. Large Glass-like Centered Touchpad Surface
-            Row(
+            // 2. Large Glass-like Centered Touchpad Surface (Half-screen in Portrait, Full in Landscape)
+            Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.BottomCenter,
             ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (isLandscape) Modifier.fillMaxHeight() else Modifier.fillMaxHeight(0.52f))
+                        .padding(horizontal = if (isLandscape) 24.dp else 12.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                 if (modifierPosition == TouchpadModifierPosition.LEFT) {
                     TouchpadModifierRail(
                         modifier = Modifier.width(72.dp).fillMaxHeight(),
@@ -503,6 +495,7 @@ fun TouchpadView(
                         triggerVibration = triggerVibration,
                     )
                 }
+            }
             }
         }
     }

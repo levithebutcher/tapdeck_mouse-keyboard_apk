@@ -240,11 +240,6 @@ internal fun MediaPresentationView(
         val index = enabled.indexOfFirst { it.id == launchMode }.coerceAtLeast(0)
         onModeChange(enabled[(index + 1) % enabled.size].id)
     }
-    val toggleVibration = {
-        isVibrationEnabled = !isVibrationEnabled
-        sharedPrefs.edit { putBoolean("touchpad_vibration_enabled", isVibrationEnabled) }
-        triggerVibration(35)
-    }
     val rootModifier = Modifier
         .fillMaxSize()
         .background(RemoteCanvasColor)
@@ -263,8 +258,6 @@ internal fun MediaPresentationView(
                 onSensitivityChange = cycleSensitivity,
                 scrollSensitivity = scrollSensitivity,
                 onScrollSensitivityChange = cycleScrollSensitivity,
-                isVibrationEnabled = isVibrationEnabled,
-                onToggleVibration = toggleVibration,
             )
             MultimediaControlCanvas(
                 btManager = btManager,
@@ -286,8 +279,6 @@ internal fun MediaPresentationView(
                 onSensitivityChange = cycleSensitivity,
                 scrollSensitivity = scrollSensitivity,
                 onScrollSensitivityChange = cycleScrollSensitivity,
-                isVibrationEnabled = isVibrationEnabled,
-                onToggleVibration = toggleVibration,
             )
             MultimediaControlCanvas(
                 btManager = btManager,
@@ -764,8 +755,6 @@ private fun MultimediaUprightBar(
     onSensitivityChange: () -> Unit,
     scrollSensitivity: Float,
     onScrollSensitivityChange: () -> Unit,
-    isVibrationEnabled: Boolean,
-    onToggleVibration: () -> Unit,
 ) {
     val resourceContext = androidx.compose.ui.platform.LocalContext.current
     val context = LocalContext.current
@@ -814,17 +803,6 @@ private fun MultimediaUprightBar(
                 Text("${scrollSensitivity}x", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold)
             }
         }
-        UprightToolbarButton(
-            if (isVibrationEnabled) "Disable vibration" else "Enable vibration",
-            onToggleVibration,
-        ) {
-            Icon(
-                Icons.Default.Vibration,
-                null,
-                tint = if (isVibrationEnabled) Color.White else Color.White.copy(alpha = 0.4f),
-                modifier = Modifier.size(13.dp),
-            )
-        }
     }
 }
 
@@ -864,8 +842,6 @@ private fun MultimediaTopBar(
     onSensitivityChange: () -> Unit,
     scrollSensitivity: Float,
     onScrollSensitivityChange: () -> Unit,
-    isVibrationEnabled: Boolean,
-    onToggleVibration: () -> Unit,
 ) {
     val context = LocalContext.current
     val connectedDevice by btManager.connectedDevice.collectAsState()
@@ -936,21 +912,6 @@ private fun MultimediaTopBar(
                 Icon(Icons.Default.KeyboardArrowUp, "Scroll speed", tint = Color.White, modifier = Modifier.size(12.dp))
                 Spacer(Modifier.width(4.dp))
                 Text("${scrollSensitivity}x", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            }
-            Surface(
-                onClick = onToggleVibration,
-                modifier = Modifier.size(28.dp),
-                shape = RoundedCornerShape(8.dp),
-                color = Color.White.copy(alpha = 0.15f),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Default.Vibration,
-                        if (isVibrationEnabled) "Disable vibration" else "Enable vibration",
-                        tint = if (isVibrationEnabled) Color.White else Color.White.copy(alpha = 0.4f),
-                        modifier = Modifier.size(12.dp),
-                    )
-                }
             }
         }
     }

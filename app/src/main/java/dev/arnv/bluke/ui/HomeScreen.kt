@@ -113,7 +113,6 @@ fun HomeScreen(
     var hideUnknownDevices by remember { mutableStateOf(sharedPrefs.getBoolean("hide_unknown", false)) }
     var hideUnsupportedDevices by remember { mutableStateOf(sharedPrefs.getBoolean("hide_unsupported", true)) }
     var showMacAddress by remember { mutableStateOf(sharedPrefs.getBoolean("show_mac", false)) }
-    var easterEggClicks by remember { mutableIntStateOf(0) }
     
     val view = LocalView.current
     var isHapticsEnabled by remember { mutableStateOf(sharedPrefs.getBoolean("haptics_enabled", true)) }
@@ -428,9 +427,19 @@ fun HomeScreen(
         }
     }
 
-    // Phone Keyboard mode needs the soft keyboard, which cannot share the screen with the
-    // forced-landscape immersive plate - so it stays portrait with system bars, like the home screen.
-    val immersiveKeyboard = isKeyboardActive && launchMode != InputMode.PHONE_KEYBOARD.id
+    // Phone Keyboard, Multimedia, and Touchpad (by default) stay in portrait with system bars.
+    // Touchpad can be switched to landscape via its top-bar rotation button.
+    var touchpadLandscape by remember { mutableStateOf(false) }
+    LaunchedEffect(isKeyboardActive, launchMode) {
+        if (!isKeyboardActive || launchMode != InputMode.TOUCHPAD.id) {
+            touchpadLandscape = false
+        }
+    }
+    val immersiveKeyboard = isKeyboardActive && (
+        launchMode == InputMode.KEYBOARD.id ||
+            launchMode == InputMode.GAMEPAD.id ||
+            (launchMode == InputMode.TOUCHPAD.id && touchpadLandscape)
+    )
 
     // Toggle orientation and full-screen layout helper automatically
     LaunchedEffect(immersiveKeyboard) {
@@ -648,6 +657,8 @@ fun HomeScreen(
                                     },
                                     sharedPrefs = sharedPrefs,
                                     caseBrush = caseBrush,
+                                    isLandscape = touchpadLandscape,
+                                    onToggleLandscape = { touchpadLandscape = !touchpadLandscape },
                                 )
                             }
                             2 -> {
@@ -1149,16 +1160,6 @@ fun HomeScreen(
                                     text = stringResource(id = R.string.app_name),
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.titleLarge,
-                                    modifier = Modifier.clickable {
-                                        easterEggClicks++
-                                        if (easterEggClicks < 5) {
-                                            android.widget.Toast.makeText(context, context.getString(R.string.ui_d_more_clicks_to_activate, 5 - easterEggClicks), android.widget.Toast.LENGTH_SHORT).show()
-                                        } else {
-                                            easterEggClicks = 0
-                                            val intent = Intent(Intent.ACTION_VIEW, "https://www.youtube.com/watch?v=dQw4w9WgXcQ".toUri())
-                                            context.startActivity(intent)
-                                        }
-                                    }
                                 )
                             }
                         },

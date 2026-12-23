@@ -65,6 +65,8 @@ class BluetoothKeyboardManager(private val context: Context) {
         }, "bt-report-sender")
     }
 
+    private val lastReportSentAtMs = AtomicLong(0L)
+    @Volatile private var keepAliveJob: Job? = null
     private val mouseCoalesceLock = Any()
     private var pendingMouseDx = 0
     private var pendingMouseDy = 0
@@ -97,6 +99,7 @@ class BluetoothKeyboardManager(private val context: Context) {
                 if (closed || epoch != connectionEpoch.get() || hid !== hidDeviceProfile ||
                     _connectedDevice.value?.address != dev.address) return@submit
                 try {
+                    lastReportSentAtMs.set(android.os.SystemClock.elapsedRealtime())
                     val accepted = hid.sendReport(dev, reportId, report)
                     if (DeveloperLogManager.isEnabled) {
                         reportDiagnostics.record(reportId, accepted, android.os.SystemClock.elapsedRealtime())?.let { summary ->
@@ -457,11 +460,16 @@ class BluetoothKeyboardManager(private val context: Context) {
         if (foreground) {
             automaticReconnectAttempted = false
             checkBluetoothCapabilities()
-        } else if (_connectedDevice.value == null && !_hasPendingConnection.value) {
-            synchronized(capabilityCheckLock) {
-                capabilityCheckGeneration.incrementAndGet()
-                capabilityCheckJob?.cancel()
-                capabilityCheckJob = null
+            startKeepAliveLoop()
+        } else {
+            keepAliveJob?.cancel()
+            keepAliveJob = null
+            if (_connectedDevice.value == null && !_hasPendingConnection.value) {
+                synchronized(capabilityCheckLock) {
+                    capabilityCheckGeneration.incrementAndGet()
+                    capabilityCheckJob?.cancel()
+                    capabilityCheckJob = null
+                }
             }
         }
     }
@@ -1298,10 +1306,32 @@ class BluetoothKeyboardManager(private val context: Context) {
             logHidEvent("callback setProtocol device=${device.address} protocol=$protocol (0=BOOT,1=REPORT)")
         }
 
+        @SuppressLint("MissingPermission")
         override fun onGetReport(device: BluetoothDevice, type: Byte, id: Byte, bufferSize: Int) {
             super.onGetReport(device, type, id, bufferSize)
             if (activeRegistrationAttempt !== attempt) return
             logHidEvent("callback getReport device=${device.address} type=$type id=$id bufferSize=$bufferSize")
+            val hid = hidDeviceProfile ?: return
+            try {
+                if (type == BluetoothHidDevice.REPORT_TYPE_INPUT) {
+                    val data = when (id.toInt()) {
+                        1 -> ByteArray(8)
+                        2 -> ByteArray(4)
+                        3 -> buildGamepadReport(0, 0, 0f, 0f, 0f, 0f, gamepadDpadOutputMode)
+                        4 -> ByteArray(2)
+                        else -> null
+                    }
+                    if (data != null) {
+                        hid.replyReport(device, type, id, data)
+                    } else {
+                        hid.reportError(device, BluetoothHidDevice.ERROR_RSP_INVALID_RPT_ID)
+                    }
+                } else {
+                    hid.reportError(device, BluetoothHidDevice.ERROR_RSP_UNSUPPORTED_REQ)
+                }
+            } catch (e: Exception) {
+                Log.w("BluetoothKeyboard", "Error replying to getReport", e)
+            }
         }
 
         override fun onVirtualCableUnplug(device: BluetoothDevice) {
@@ -1667,6 +1697,21 @@ class BluetoothKeyboardManager(private val context: Context) {
         }
     }
 
+    private fun startKeepAliveLoop() {
+        if (keepAliveJob?.isActive == true) return
+        keepAliveJob = managerScope.launch {
+            while (appInForeground && !closed) {
+                delay(350L)
+                val dev = _connectedDevice.value ?: continue
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastReportSentAtMs.get() >= 320L) {
+                    val buttons = synchronized(mouseCoalesceLock) { lastSubmittedMouseButtons }
+                    submitReport(dev, 2, byteArrayOf(buttons, 0, 0, 0))
+                }
+            }
+        }
+    }
+
     private fun lowLatencyQosSettings(): BluetoothHidDeviceAppQosSettings {
         return BluetoothHidDeviceAppQosSettings(
             BluetoothHidDeviceAppQosSettings.SERVICE_BEST_EFFORT,
@@ -1736,6 +1781,7 @@ class BluetoothKeyboardManager(private val context: Context) {
                             hid === hidDeviceProfile && _connectedDevice.value?.address == dev.address
                         ) {
                             try {
+                                lastReportSentAtMs.set(android.os.SystemClock.elapsedRealtime())
                                 hid.sendReport(dev, 2, reportToSend)
                             } catch (e: Exception) {
                                 Log.e("BluetoothKeyboard", "Error transmitting coalesced mouse report", e)

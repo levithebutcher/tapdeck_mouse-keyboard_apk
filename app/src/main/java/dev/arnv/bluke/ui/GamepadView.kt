@@ -737,28 +737,6 @@ fun GamepadView(
                         Spacer(Modifier.width(4.dp))
                         Text(config.name, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
-
-                    // Vibration toggle
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color.White.copy(alpha = 0.15f))
-                            .clickable {
-                                val active = !isVibrationEnabled
-                                isVibrationEnabled = active
-                                sharedPrefs.edit { putBoolean("gamepad_vibration_enabled", active) }
-                                if (active) triggerVibration(50)
-                            }
-                            .testTag("vibration_gamepad_toggle"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isVibrationEnabled) {
-                            Icon(Icons.Default.Vibration, resourceContext.getString(R.string.ui_haptics), tint = Color.White, modifier = Modifier.size(12.dp))
-                        } else {
-                            Icon(painterResource(R.drawable.ic_vibration_off), resourceContext.getString(R.string.ui_haptics), tint = Color.White, modifier = Modifier.size(12.dp))
-                        }
-                    }
                 }
             }
 
