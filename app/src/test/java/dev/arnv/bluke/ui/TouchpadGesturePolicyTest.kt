@@ -14,8 +14,8 @@ class TouchpadGesturePolicyTest {
 
     @Test
     fun secondTapTimeEligibilityIsBounded() {
-        assertTrue(TouchpadGesturePolicy.isSecondTap(300))
-        assertFalse(TouchpadGesturePolicy.isSecondTap(301))
+        assertTrue(TouchpadGesturePolicy.isSecondTap(380))
+        assertFalse(TouchpadGesturePolicy.isSecondTap(381))
         assertFalse(TouchpadGesturePolicy.isSecondTap(-1))
     }
 

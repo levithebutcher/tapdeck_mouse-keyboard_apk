@@ -14,7 +14,9 @@ internal class TouchpadTapDragGesture(
     companion object {
         // Preserve main's single-click delay and second-landing tolerance.
         const val SINGLE_CLICK_DELAY_MILLIS = 180L
-        private const val SECOND_TAP_DISTANCE_SQUARED = 10_000f
+        private const val SECOND_TAP_DISTANCE_SQUARED = 22_500f
+        private const val CLICK_PRESS_HOLD_MILLIS = 16L
+        private const val DOUBLE_CLICK_GAP_MILLIS = 28L
     }
 
     private var pendingClick: Job? = null
@@ -70,8 +72,15 @@ internal class TouchpadTapDragGesture(
             sendButton(0)
             vibrate(15)
         } else {
-            click()
-            click()
+            scope.launch {
+                sendButton(1)
+                delay(CLICK_PRESS_HOLD_MILLIS)
+                sendButton(0)
+                delay(DOUBLE_CLICK_GAP_MILLIS)
+                sendButton(1)
+                delay(CLICK_PRESS_HOLD_MILLIS)
+                sendButton(0)
+            }
             vibrate(20)
         }
         isArmed = false
@@ -89,7 +98,10 @@ internal class TouchpadTapDragGesture(
     }
 
     private fun click() {
-        sendButton(1)
-        sendButton(0)
+        scope.launch {
+            sendButton(1)
+            delay(CLICK_PRESS_HOLD_MILLIS)
+            sendButton(0)
+        }
     }
 }

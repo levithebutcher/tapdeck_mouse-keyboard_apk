@@ -309,7 +309,7 @@ class BluetoothKeyboardManager(private val context: Context) {
                 "Wireless Controller Combo",    // Description
                 "TapDeck",                         // Provider
                 BluetoothHidDevice.SUBCLASS1_COMBO, // Subclass
-                hidDescriptorForMode(mode)       // One descriptor for every report mapping
+                hidDescriptorForMode(mode, appPreferences.getBoolean("pc_mode_no_gamepad", false))       // One descriptor for every report mapping
             )
         } catch (e: Throwable) {
             Log.e("BlukeBT", "Failed to create BluetoothHidDeviceAppSdpSettings", e)
@@ -346,6 +346,10 @@ class BluetoothKeyboardManager(private val context: Context) {
     }
     private val behaviorPreferenceListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { preferences, key ->
+            if (key == "pc_mode_no_gamepad") {
+                switchGamepadDescriptor()
+                return@OnSharedPreferenceChangeListener
+            }
             if (key == GAMEPAD_DPAD_MODE_PREFERENCE) {
                 val newMode = GamepadDpadOutputMode.fromPreference(
                     preferences.getString(GAMEPAD_DPAD_MODE_PREFERENCE, null),

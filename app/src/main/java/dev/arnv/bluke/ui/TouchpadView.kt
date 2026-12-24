@@ -17,7 +17,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.arnv.bluke.bluetooth.BluetoothKeyboardManager
+import kotlinx.coroutines.launch
 import androidx.compose.ui.res.painterResource
 import androidx.core.content.edit
 import dev.arnv.bluke.R
@@ -225,21 +228,28 @@ fun TouchpadView(
                             .clip(CircleShape)
                             .background(statusLedColor)
                     )
-                    Text(
-                        text = deviceName,
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.SansSerif
-                    )
+                    if (isLandscape) {
+                        Text(
+                            text = deviceName,
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.SansSerif,
+                            maxLines = 1,
+                        )
+                    }
                 }
 
                 ReconnectHostButton(btManager, iconOnly = true)
 
-                // Right side configurations: Trackpad Button layout, Numpad LED toggle, Case Color, Sensitivity, Vibration haptics
+                // Scrollable middle configurations so nothing overflows off-screen in Portrait
                 Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 4.dp)
+                        .horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -396,24 +406,24 @@ fun TouchpadView(
                             fontWeight = FontWeight.Bold
                         )
                     }
+                }
 
-                    // Orientation Toggle (Portrait / Landscape)
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(if (isLandscape) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.15f))
-                            .clickable { onToggleLandscape() }
-                            .testTag("touchpad_orientation_toggle"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (isLandscape) Icons.Default.StayCurrentPortrait else Icons.Default.ScreenRotation,
-                            contentDescription = if (isLandscape) "Switch to Portrait" else "Switch to Landscape",
-                            tint = Color.White,
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
+                // Pinned Orientation Toggle (Portrait / Landscape) - always visible on far right
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (isLandscape) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.22f))
+                        .clickable { onToggleLandscape() }
+                        .testTag("touchpad_orientation_toggle"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isLandscape) Icons.Default.StayCurrentPortrait else Icons.Default.ScreenRotation,
+                        contentDescription = if (isLandscape) "Switch to Portrait" else "Switch to Landscape",
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
                 }
             }
 
@@ -740,6 +750,7 @@ fun TouchGestureLayer(
     showNumpadLed: Boolean,
 ) {
     // Tracking points and states for reliable swipe gesture translation
+    val scope = rememberCoroutineScope()
     var lastActivePointerId by remember { mutableStateOf<PointerId?>(null) }
     var accumulatedX by remember { mutableFloatStateOf(0f) }
     var accumulatedY by remember { mutableFloatStateOf(0f) }
@@ -749,7 +760,9 @@ fun TouchGestureLayer(
     // Multi-touch tracking
     var isTwoFingerActive by remember { mutableStateOf(false) }
     var lastTwoFingerY by remember { mutableFloatStateOf(0f) }
+    var lastTwoFingerDistance by remember { mutableFloatStateOf(0f) }
     var accumulatedScrollY by remember { mutableFloatStateOf(0f) }
+    var accumulatedPinch by remember { mutableFloatStateOf(0f) }
 
     // Tap tracking
     val pointerDownInfo = remember { mutableMapOf<PointerId, Pair<Long, Offset>>() }
@@ -873,7 +886,7 @@ fun TouchGestureLayer(
                                 val height = size.height
                                 val width = size.width
 
-                                if (touchYVal > height * 0.82f && !tapDrag.isArmed) {
+                                if (buttonMode != TrackpadButtonMode.CLICKPAD && touchYVal > height * 0.82f && !tapDrag.isArmed) {
                                     triggerVibration(25)
                                     val btnMask = when (buttonMode) {
                                         TrackpadButtonMode.TWO_BUTTONS -> {
@@ -896,20 +909,42 @@ fun TouchGestureLayer(
                         } else if (downCount == 2) {
                             val pressedList = changes.filter { it.pressed }
                             if (pressedList.size == 2) {
-                                val currentYAverage = (pressedList[0].position.y + pressedList[1].position.y) / 2f
+                                val p0 = pressedList[0].position
+                                val p1 = pressedList[1].position
+                                val currentYAverage = (p0.y + p1.y) / 2f
+                                val currentDistance = kotlin.math.hypot(p0.x - p1.x, p0.y - p1.y)
                                 if (!isTwoFingerActive) {
                                     isTwoFingerActive = true
                                     accumulatedScrollY = 0f
+                                    accumulatedPinch = 0f
                                     lastTwoFingerY = currentYAverage
+                                    lastTwoFingerDistance = currentDistance
                                 } else {
-                                    accumulatedScrollY += (currentYAverage - lastTwoFingerY) * 0.06f * scrollSensitivity
-                                    val now = System.currentTimeMillis()
-                                    if (now - lastReportTime >= 10L) {
-                                        val sendScroll = accumulatedScrollY.roundToInt().coerceIn(-127, 127)
-                                        if (sendScroll != 0) {
-                                            btManager.sendMouseReport(0, 0, 0, sendScroll.toByte())
-                                            accumulatedScrollY -= sendScroll
-                                            lastReportTime = now
+                                    val deltaDist = currentDistance - lastTwoFingerDistance
+                                    lastTwoFingerDistance = currentDistance
+                                    accumulatedPinch += deltaDist
+
+                                    val pinchStep = 55f
+                                    if (kotlin.math.abs(accumulatedPinch) >= pinchStep) {
+                                        val zoomDir = if (accumulatedPinch > 0f) 1 else -1
+                                        accumulatedPinch = 0f
+                                        accumulatedScrollY = 0f
+                                        scope.launch {
+                                            btManager.sendKey(0xE0, true) // Left Ctrl
+                                            btManager.sendMouseReport(0, 0, 0, zoomDir.toByte())
+                                            kotlinx.coroutines.delay(16L)
+                                            btManager.sendKey(0xE0, false)
+                                        }
+                                    } else {
+                                        accumulatedScrollY += (currentYAverage - lastTwoFingerY) * 0.06f * scrollSensitivity
+                                        val now = System.currentTimeMillis()
+                                        if (now - lastReportTime >= 10L) {
+                                            val sendScroll = accumulatedScrollY.roundToInt().coerceIn(-127, 127)
+                                            if (sendScroll != 0) {
+                                                btManager.sendMouseReport(0, 0, 0, sendScroll.toByte())
+                                                accumulatedScrollY -= sendScroll
+                                                lastReportTime = now
+                                            }
                                         }
                                     }
                                     lastTwoFingerY = currentYAverage
@@ -946,7 +981,7 @@ fun TouchGestureLayer(
                                 } else if (downInfo != null) {
                                     val height = size.height
                                     val touchYStart = downInfo.second.y
-                                    if (touchYStart > height * 0.82f) {
+                                    if (buttonMode != TrackpadButtonMode.CLICKPAD && touchYStart > height * 0.82f) {
                                         // Started in button partition, release button
                                         activeMouseButton = 0
                                         btManager.sendMouseReport(0, 0, 0, 0)
@@ -972,9 +1007,12 @@ fun TouchGestureLayer(
                                                     // single press instead of starting with a double-click.
                                                     tapDrag.queueClick(change.uptimeMillis, change.position.x, change.position.y)
                                                 } else {
-                                                    // Multi-finger click (Right/Middle click): send immediately
-                                                    btManager.sendMouseReport(clickButton.toByte(), 0, 0, 0)
-                                                    btManager.sendMouseReport(0, 0, 0, 0)
+                                                    // Multi-finger click (Right/Middle click): hold briefly for Windows HID
+                                                    scope.launch {
+                                                        btManager.sendMouseReport(clickButton.toByte(), 0, 0, 0)
+                                                        kotlinx.coroutines.delay(16L)
+                                                        btManager.sendMouseReport(0, 0, 0, 0)
+                                                    }
                                                 }
                                             }
                                         }

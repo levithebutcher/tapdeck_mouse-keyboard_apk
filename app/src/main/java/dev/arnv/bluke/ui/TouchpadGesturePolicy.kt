@@ -2,7 +2,7 @@ package dev.arnv.bluke.ui
 
 object TouchpadGesturePolicy {
     const val TAP_TIMEOUT_MILLIS = 250L
-    const val DOUBLE_TAP_TIMEOUT_MILLIS = 300L
+    const val DOUBLE_TAP_TIMEOUT_MILLIS = 380L
     const val TAP_SLOP_DP = 12f
 
     fun isTap(durationMillis: Long, distanceSquaredPx: Float, tapSlopPx: Float): Boolean =

@@ -17,6 +17,9 @@ class TouchpadTapDragGestureTest {
         assertTrue(reports.isEmpty())
         advanceTimeBy(1)
         runCurrent()
+        assertEquals(listOf<Byte>(1), reports)
+        advanceTimeBy(16)
+        runCurrent()
         assertEquals(listOf<Byte>(1, 0), reports)
     }
 
@@ -51,8 +54,9 @@ class TouchpadTapDragGestureTest {
         val reports = mutableListOf<Byte>()
         val gesture = TouchpadTapDragGesture(this, reports::add, {})
         gesture.queueClick(100, 20f, 20f)
-        advanceTimeBy(181)
-        gesture.down(281, 20f, 20f)
+        advanceTimeBy(200)
+        runCurrent()
+        gesture.down(300, 20f, 20f)
         assertFalse(gesture.move())
         assertFalse(gesture.release())
         assertEquals(listOf<Byte>(1, 0), reports)

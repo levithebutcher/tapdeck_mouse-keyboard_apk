@@ -192,6 +192,13 @@ internal fun MediaPresentationView(
                 sensitivity = sensitivity,
                 scrollSensitivity = scrollSensitivity,
                 triggerVibration = ::triggerVibration,
+                onTapClick = { btn ->
+                    scope.launch {
+                        btManager.sendMouseReport(btn.toByte(), 0, 0, 0)
+                        delay(16L)
+                        btManager.sendMouseReport(0, 0, 0, 0)
+                    }
+                },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -480,6 +487,7 @@ private fun RemoteMiniTouchpad(
     sensitivity: Float,
     scrollSensitivity: Float,
     triggerVibration: (Long) -> Unit,
+    onTapClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -550,8 +558,7 @@ private fun RemoteMiniTouchpad(
                     if (totalDrag < 18f && elapsed < 350L) {
                         val btn = if (maxPointers >= 2) 2 else 1
                         triggerVibration(15L)
-                        btManager.sendMouseReport(btn.toByte(), 0, 0, 0)
-                        btManager.sendMouseReport(0, 0, 0, 0)
+                        onTapClick(btn)
                     }
                 }
             },

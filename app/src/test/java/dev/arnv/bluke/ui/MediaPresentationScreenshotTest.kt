@@ -66,7 +66,7 @@ class MediaPresentationScreenshotTest {
                     onModeChange = {},
                     sharedPrefs = preferences,
                     isConnected = false,
-                    postureOverride = MultimediaPosture.PORTRAIT_HELD,
+                    postureOverride = MultimediaPosture.UPRIGHT,
                 )
             }
         }

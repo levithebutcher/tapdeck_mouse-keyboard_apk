@@ -1,7 +1,11 @@
 package dev.arnv.bluke
 
 import androidx.compose.ui.res.stringResource
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +39,9 @@ class BehaviorActivity : BlukeActivity() {
                 var reconnect by remember { mutableStateOf(preferences.getBoolean("auto_connect", true)) }
                 var keepAudio by remember { mutableStateOf(preferences.getBoolean("disconnect_audio_profiles", false)) }
                 var volumeControlsHost by remember { mutableStateOf(preferences.getBoolean(HARDWARE_VOLUME_REMOTE_PREFERENCE, false)) }
+                var pcOnlyMode by remember { mutableStateOf(preferences.getBoolean("pc_mode_no_gamepad", false)) }
+                val powerManager = getSystemService(POWER_SERVICE) as? PowerManager
+                val isUnrestricted = powerManager?.isIgnoringBatteryOptimizations(packageName) == true
                 val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
                 Scaffold(
                     modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -60,6 +67,29 @@ class BehaviorActivity : BlukeActivity() {
                                 SettingsItemData(resourceContext.getString(R.string.ui_show_mac_addresses), resourceContext.getString(R.string.ui_useful_when_similarly_named_bluetooth_devices_are_nearby), { Icon(Icons.Default.Fingerprint, null, tint = MaterialTheme.colorScheme.primary) }, { Switch(showMac, { showMac = it; preferences.edit { putBoolean("show_mac", it) } }) }),
                                 SettingsItemData(resourceContext.getString(R.string.ui_keep_audio_on_this_phone), resourceContext.getString(R.string.ui_best_effort_workaround_when_a_host_takes_over_phone_audio), { Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary) }, { Switch(keepAudio, { keepAudio = it; preferences.edit { putBoolean("disconnect_audio_profiles", it) } }) }),
                                 SettingsItemData(resourceContext.getString(R.string.ui_volume_buttons_control_host_volume), resourceContext.getString(R.string.ui_only_while_multimedia_is_open), { Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = MaterialTheme.colorScheme.primary) }, { Switch(volumeControlsHost, { volumeControlsHost = it; preferences.edit { putBoolean(HARDWARE_VOLUME_REMOTE_PREFERENCE, it) } }) }),
+                                SettingsItemData(
+                                    title = "PC Mode (Keyboard + Mouse Only)",
+                                    subtitle = "Disable Gamepad descriptor for cleaner Windows laptop pairing (re-pair after toggling)",
+                                    icon = { Icon(Icons.Default.Laptop, null, tint = MaterialTheme.colorScheme.primary) },
+                                    action = { Switch(pcOnlyMode, { pcOnlyMode = it; preferences.edit { putBoolean("pc_mode_no_gamepad", it) } }) },
+                                ),
+                                SettingsItemData(
+                                    title = "Battery Optimization",
+                                    subtitle = if (isUnrestricted) "Unrestricted (Best latency)" else "Tap to set Unrestricted for lower Bluetooth lag",
+                                    icon = { Icon(Icons.Default.BatteryChargingFull, null, tint = MaterialTheme.colorScheme.primary) },
+                                    onClick = {
+                                        try {
+                                            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                        } catch (_: Exception) {
+                                            startActivity(
+                                                Intent(
+                                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                                    Uri.fromParts("package", packageName, null),
+                                                ),
+                                            )
+                                        }
+                                    },
+                                ),
                             ),
                         )
                         Spacer(Modifier.height(32.dp))
