@@ -1,4 +1,4 @@
-import java.util.Properties
+﻿import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -8,11 +8,11 @@ plugins {
 }
 
 android {
-  namespace = "dev.arnv.bluke"
+  namespace = "dev.levithebutcher.tapdeck"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "dev.arnv.bluke"
+    applicationId = "dev.levithebutcher.tapdeck"
     minSdk = 28
     targetSdk = 36
     versionCode = 10
